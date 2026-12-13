@@ -3,6 +3,7 @@ const DB = (() => {
   const NAME = 'lecture-db';
   const VERSION = 1;
   let dbp;
+  let queue = Promise.resolve();
 
   function open() {
     if (dbp) return dbp;
@@ -42,12 +43,16 @@ const DB = (() => {
       await tx('books', 'readwrite', s => { s.delete(id); });
       await tx('files', 'readwrite', s => { s.delete(id); });
     },
-    async patchBook(id, patch) {
-      const b = await this.getBook(id);
-      if (!b) return;
-      Object.assign(b, patch);
-      await this.putBook(b);
-      return b;
+    /* Les mises à jour partielles sont mises en file pour ne jamais s'écraser entre elles */
+    patchBook(id, patch) {
+      queue = queue.catch(() => {}).then(async () => {
+        const b = await this.getBook(id);
+        if (!b) return;
+        Object.assign(b, patch);
+        await this.putBook(b);
+        return b;
+      });
+      return queue;
     }
   };
 })();

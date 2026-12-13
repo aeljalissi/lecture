@@ -1,8 +1,8 @@
 /* Service worker : rend l'application disponible hors ligne */
-const VERSION = 'lecture-v3';
+const VERSION = 'lecture-v4';
 const SHELL = [
   './', 'index.html', 'css/app.css',
-  'js/db.js', 'js/epub.js', 'js/reader.js', 'js/app.js',
+  'js/db.js', 'js/epub.js', 'js/reader.js', 'js/notes.js', 'js/app.js',
   'vendor/jszip.min.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ];

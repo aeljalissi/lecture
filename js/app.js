@@ -317,6 +317,7 @@ const App = (() => {
 
   function closeBook(fromPop) {
     closeSheets();
+    Notes.hideMenu();
     Reader.close();
     $('reader').classList.remove('active');
     $('reader').setAttribute('aria-hidden', 'true');
@@ -354,7 +355,7 @@ const App = (() => {
     document.documentElement.style.setProperty('--app-h', h + 'px');
     document.documentElement.style.setProperty('--gap-b', (h - window.innerHeight) + 'px');
     const v = document.getElementById('app-version');
-    if (v) v.textContent = `v3 · ${standalone ? 'appli' : 'navigateur'} · ${window.innerHeight}/${h}`;
+    if (v) v.textContent = `v4 · ${standalone ? 'appli' : 'navigateur'} · ${window.innerHeight}/${h}`;
   }
 
   function init() {

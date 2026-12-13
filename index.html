@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/app.css?v=3">
+  <link rel="stylesheet" href="css/app.css?v=4">
 </head>
 <body data-theme="light">
   <!-- Fond ambiant : couverture floutée ou dégradé vivant -->
@@ -62,6 +62,9 @@
         <span id="r-book-title"></span>
         <small id="r-chapter-title"></small>
       </div>
+      <button class="glass-btn round" id="btn-bookmark" aria-label="Ajouter un signet">
+        <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>
+      </button>
       <button class="glass-btn round" id="btn-toc" aria-label="Table des matières">
         <svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
       </button>
@@ -73,6 +76,7 @@
     <!-- La page de verre -->
     <div class="page-wrap" id="page-wrap">
       <article class="glass-page" id="glass-page">
+        <div class="ribbon" id="ribbon" aria-hidden="true"></div>
         <div class="page-viewport" id="page-viewport">
           <div class="page-content" id="page-content"></div>
         </div>
@@ -165,10 +169,19 @@
     </div>
   </section>
 
-  <section class="sheet glass" id="sheet-toc" aria-label="Table des matières">
+  <section class="sheet glass" id="sheet-toc" aria-label="Sommaire et annotations">
     <div class="grabber"></div>
-    <h3>Sommaire</h3>
-    <nav id="toc-list" class="toc-list"></nav>
+    <div class="segmented tabs" id="toc-tabs">
+      <button data-v="toc" class="on">Sommaire</button>
+      <button data-v="bookmarks">Signets</button>
+      <button data-v="highlights">Notes</button>
+    </div>
+    <nav id="toc-list" class="toc-list tab-panel" data-tab="toc"></nav>
+    <div id="bm-list" class="ann-list tab-panel hidden" data-tab="bookmarks"></div>
+    <div id="hl-list" class="ann-list tab-panel hidden" data-tab="highlights"></div>
+    <div class="export-row tab-panel hidden" data-tab="bookmarks highlights">
+      <button class="glass-btn pill" id="btn-export">Exporter les annotations</button>
+    </div>
   </section>
 
   <section class="sheet glass" id="sheet-book" aria-label="Options du livre">
@@ -182,13 +195,36 @@
     </div>
   </section>
 
+  <section class="sheet glass" id="sheet-note" aria-label="Note">
+    <div class="grabber"></div>
+    <h3>Note</h3>
+    <blockquote class="note-quote" id="note-quote"></blockquote>
+    <textarea id="note-text" rows="5" placeholder="Écris ta note…"></textarea>
+    <div class="sb-actions">
+      <button class="glass-btn pill primary" id="note-save">Enregistrer</button>
+    </div>
+  </section>
+
+  <!-- Menu flottant de surlignage -->
+  <div class="hl-menu glass" id="hl-menu">
+    <button class="dot yellow" data-color="yellow" aria-label="Jaune"></button>
+    <button class="dot green" data-color="green" aria-label="Vert"></button>
+    <button class="dot blue" data-color="blue" aria-label="Bleu"></button>
+    <button class="dot pink" data-color="pink" aria-label="Rose"></button>
+    <span class="sep"></span>
+    <button class="txt" id="hl-note">Note</button>
+    <button class="txt" id="hl-copy">Copier</button>
+    <button class="txt danger" id="hl-del">Retirer</button>
+  </div>
+
   <div class="toast glass" id="toast"></div>
-  <div class="app-version" id="app-version">v3</div>
+  <div class="app-version" id="app-version">v4</div>
 
   <script src="vendor/jszip.min.js"></script>
-  <script src="js/db.js?v=3"></script>
-  <script src="js/epub.js?v=3"></script>
-  <script src="js/reader.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/db.js?v=4"></script>
+  <script src="js/epub.js?v=4"></script>
+  <script src="js/reader.js?v=4"></script>
+  <script src="js/notes.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>

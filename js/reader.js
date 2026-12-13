@@ -9,6 +9,7 @@ const Reader = (() => {
   let saveTimer = null, lastTurn = 0;
   let rendering = Promise.resolve();
   let chapterToken = 0;
+  let currentLabel = '';
 
   function init(getSettings) {
     settings = getSettings;
@@ -27,7 +28,7 @@ const Reader = (() => {
     slider.addEventListener('change', () => jumpToGlobal(slider.value / 1000));
 
     document.addEventListener('keydown', e => {
-      if (!isOpen()) return;
+      if (!isOpen() || e.target.closest('input, textarea, [contenteditable]') || document.querySelector('.sheet.on')) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !isScroll())) { e.preventDefault(); next(); }
       if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
     });
@@ -74,7 +75,7 @@ const Reader = (() => {
     return rendering;
   }
 
-  async function render(i, { frac = 0, frag = '', atEnd = false } = {}) {
+  async function render(i, { frac = 0, frag = '', atEnd = false, hl = '' } = {}) {
     if (!book) return;
     const token = ++chapterToken;
     const content = el['page-content'];
@@ -89,6 +90,7 @@ const Reader = (() => {
     content.innerHTML = '';
     if (isScroll() && i > 0) content.appendChild(navButton('← Chapitre précédent', () => goTo(spine - 1, { atEnd: true })));
     content.appendChild(fragNode);
+    if ((typeof Notes !== 'undefined')) Notes.decorate(content, i);
     if (isScroll() && i < book.spine.length - 1) content.appendChild(navButton('Chapitre suivant →', () => goTo(spine + 1)));
 
     await waitForMedia(content);
@@ -97,7 +99,8 @@ const Reader = (() => {
     el.loading.classList.remove('on');
 
     layout();
-    if (frag) showFragment(frag);
+    if (hl) showElement(content.querySelector(`mark[data-id="${hl}"]`));
+    else if (frag) showFragment(frag);
     else if (atEnd) setFrac(1);
     else setFrac(frac);
 
@@ -196,6 +199,19 @@ const Reader = (() => {
       updateChrome();
     } else {
       setPage(0);
+      const r = target.getBoundingClientRect(), c = content.getBoundingClientRect();
+      setPage(Math.floor((r.left - c.left + 2) / stepWidth()));
+    }
+  }
+
+  function showElement(target) {
+    const content = el['page-content'];
+    if (!target) { setFrac(0); return; }
+    if (isScroll()) {
+      const vp = el['page-viewport'];
+      vp.scrollTop = target.getBoundingClientRect().top - content.getBoundingClientRect().top - vp.clientHeight / 3;
+      updateChrome();
+    } else {
       const r = target.getBoundingClientRect(), c = content.getBoundingClientRect();
       setPage(Math.floor((r.left - c.left + 2) / stepWidth()));
     }
@@ -324,7 +340,10 @@ const Reader = (() => {
 
     wrap.addEventListener('click', e => {
       if (moved) return;
+      const mark = e.target.closest('mark.hl');
+      if (mark && (typeof Notes !== 'undefined') && !hasSelection()) { Notes.openHighlight(mark.dataset.id, mark); return; }
       if (e.target.closest('a, button')) return;
+      if ((typeof Notes !== 'undefined') && Notes.menuOpen()) { Notes.hideMenu(); return; }
       if (hasSelection()) return;
       const r = wrap.getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width;
@@ -391,13 +410,14 @@ const Reader = (() => {
     return idx;
   }
 
-  function updateChrome() { updateFooter(); }
+  function updateChrome() { updateFooter(); if ((typeof Notes !== 'undefined')) Notes.onPageChange(); }
 
   function updateFooter() {
     if (!book) return;
     const ti = currentTocIndex();
     const chapterTitle = ti >= 0 ? book.toc[ti].label : rec.title;
     el['f-left'].textContent = chapterTitle;
+    currentLabel = chapterTitle;
     el['r-chapter-title'].textContent = chapterTitle;
 
     const { g, L, within } = globalProgress();
@@ -459,5 +479,30 @@ const Reader = (() => {
     DB.patchBook(rec.id, { position: rec.position, progress: rec.progress, lastOpened: rec.lastOpened }).catch(console.error);
   }
 
-  return { init, open, close, next, prev, relayout, rerender, setRangeFill, saveNow, get record() { return rec; } };
+  /* La page courante contient-elle la position (spine, frac) ? */
+  function isOnCurrentPage(s, f) {
+    if (s !== spine) return false;
+    if (isScroll()) return Math.abs(f - getFrac()) < 0.03;
+    return Math.round(f * (pages - 1)) === page;
+  }
+
+  /* Premier texte visible de la page (extrait pour les signets) */
+  function pageExcerpt() {
+    const content = el['page-content'], vp = el['page-viewport'].getBoundingClientRect();
+    const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+    let n, out = '';
+    while ((n = walker.nextNode())) {
+      if (!n.textContent.trim() || n.parentElement.closest('.chapter-nav')) continue;
+      const r = document.createRange(); r.selectNodeContents(n);
+      const b = r.getBoundingClientRect();
+      if (b.right > vp.left && b.left < vp.right && b.bottom > vp.top && b.top < vp.bottom) {
+        out += n.textContent + ' ';
+        if (out.length > 160) break;
+      }
+    }
+    return out.replace(/\s+/g, ' ').trim().slice(0, 140);
+  }
+
+  return { init, open, close, next, prev, relayout, rerender, setRangeFill, saveNow, goTo, getFrac, isOnCurrentPage, pageExcerpt,
+    get record() { return rec; }, get spine() { return spine; }, get label() { return currentLabel; }, get book() { return book; } };
 })();
