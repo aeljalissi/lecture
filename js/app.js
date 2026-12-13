@@ -40,6 +40,7 @@ const App = (() => {
     content.classList.toggle('justify', settings.justify);
     content.classList.toggle('hyphens', settings.hyphens);
     content.classList.toggle('publisher', settings.publisher);
+    document.documentElement.style.background = THEME_COLORS[settings.theme];
     document.querySelector('meta[name="theme-color"]').setAttribute('content', THEME_COLORS[settings.theme]);
     syncSettingsUI();
   }
@@ -339,7 +340,25 @@ const App = (() => {
   }
 
   /* ---------------- Démarrage ---------------- */
+  /* Plein écran réel sur iPhone : en mode appli (écran d'accueil) avec la barre d'état
+     translucide, iOS donne une hauteur de fenêtre trop courte (il manque la hauteur
+     de la barre d'état), ce qui laisse une bande vide en bas. On utilise la hauteur de l'écran. */
+  function fitScreen() {
+    const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    let h = window.innerHeight;
+    if (standalone && screen && screen.height) {
+      const landscape = matchMedia('(orientation: landscape)').matches;
+      const sh = landscape ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+      h = Math.max(h, sh);
+    }
+    document.documentElement.style.setProperty('--app-h', h + 'px');
+    document.documentElement.style.setProperty('--gap-b', (h - window.innerHeight) + 'px');
+  }
+
   function init() {
+    fitScreen();
+    window.addEventListener('resize', fitScreen);
+    window.addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
     Reader.init(getSettings);
     applySettings();
     bindSettings();

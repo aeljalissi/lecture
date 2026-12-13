@@ -1,5 +1,5 @@
 /* Service worker : rend l'application disponible hors ligne */
-const VERSION = 'lecture-v1';
+const VERSION = 'lecture-v2';
 const SHELL = [
   './', 'index.html', 'css/app.css',
   'js/db.js', 'js/epub.js', 'js/reader.js', 'js/app.js',
