@@ -353,6 +353,8 @@ const App = (() => {
     }
     document.documentElement.style.setProperty('--app-h', h + 'px');
     document.documentElement.style.setProperty('--gap-b', (h - window.innerHeight) + 'px');
+    const v = document.getElementById('app-version');
+    if (v) v.textContent = `v3 · ${standalone ? 'appli' : 'navigateur'} · ${window.innerHeight}/${h}`;
   }
 
   function init() {
@@ -381,7 +383,14 @@ const App = (() => {
     renderLibrary();
 
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-      navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW', err));
+      navigator.serviceWorker.register('sw.js').then(reg => reg.update()).catch(err => console.warn('SW', err));
+      // une nouvelle version vient d'être installée : on recharge une fois pour l'appliquer
+      let reloaded = false;
+      const hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || reloaded || document.body.classList.contains('reading')) return;
+        reloaded = true; location.reload();
+      });
     }
   }
 

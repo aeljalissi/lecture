@@ -75,6 +75,7 @@ body[data-theme="oled"] {
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; margin: 0; }
+html { min-height: var(--app-h, 100%); }
 body {
   font-family: var(--ui-font);
   background: var(--bg);
@@ -403,3 +404,6 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius
   opacity: 0; pointer-events: none;
 }
 .toast.on { transform: translate(-50%, 0); opacity: 1; }
+
+.app-version { position: fixed; z-index: 0; left: 0; right: 0; bottom: calc(var(--safe-b) + 6px - var(--gap-b, 0px)); text-align: center; font-size: 11px; color: var(--text-2); pointer-events: none; }
+body.reading .app-version { display: none; }
