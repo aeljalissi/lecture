@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Lecture</title>
+  <meta name="description" content="Lecteur EPUB hors ligne au design liquid glass">
+  <meta name="theme-color" content="#0b0b12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Lecture">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-theme="light">
+  <!-- Fond ambiant : couverture floutée ou dégradé vivant -->
+  <div id="ambient" aria-hidden="true">
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+    <div id="ambient-cover"></div>
+  </div>
+
+  <!-- ============ BIBLIOTHÈQUE ============ -->
+  <main id="library" class="view active">
+    <header class="lib-header">
+      <div class="lib-title-row">
+        <h1>Bibliothèque</h1>
+        <label class="glass-btn round" id="import-btn" aria-label="Importer un EPUB">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          <input type="file" id="file-input" accept=".epub,application/epub+zip" multiple hidden>
+        </label>
+      </div>
+      <p class="lib-sub" id="lib-count"></p>
+    </header>
+
+    <section id="continue" class="hidden"></section>
+
+    <section id="book-grid" class="book-grid"></section>
+
+    <div id="empty" class="empty hidden">
+      <div class="glass empty-card">
+        <svg viewBox="0 0 24 24" class="empty-icon"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>
+        <h2>Aucun livre pour l'instant</h2>
+        <p>Importe un fichier EPUB depuis l'app Fichiers, iCloud Drive ou tes téléchargements. Il restera sur ton iPhone, disponible hors ligne.</p>
+        <label class="glass-btn pill primary">
+          Importer un EPUB
+          <input type="file" accept=".epub,application/epub+zip" multiple hidden class="file-input-alt">
+        </label>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ LECTEUR ============ -->
+  <main id="reader" class="view" aria-hidden="true">
+    <div class="reader-top glass-bar" id="reader-top">
+      <button class="glass-btn round" id="btn-back" aria-label="Retour à la bibliothèque">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="reader-title">
+        <span id="r-book-title"></span>
+        <small id="r-chapter-title"></small>
+      </div>
+      <button class="glass-btn round" id="btn-toc" aria-label="Table des matières">
+        <svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+      </button>
+      <button class="glass-btn round" id="btn-settings" aria-label="Apparence">
+        <span class="aa">Aa</span>
+      </button>
+    </div>
+
+    <!-- La page de verre -->
+    <div class="page-wrap" id="page-wrap">
+      <article class="glass-page" id="glass-page">
+        <div class="page-viewport" id="page-viewport">
+          <div class="page-content" id="page-content"></div>
+        </div>
+        <div class="page-footer" id="page-footer">
+          <span id="f-left"></span>
+          <span id="f-right"></span>
+        </div>
+      </article>
+    </div>
+
+    <div class="reader-bottom glass-bar" id="reader-bottom">
+      <div class="progress-row">
+        <span id="b-percent">0 %</span>
+        <input type="range" id="progress-slider" min="0" max="1000" value="0" aria-label="Progression dans le livre">
+        <span id="b-time"></span>
+      </div>
+    </div>
+
+    <div class="loading" id="loading"><div class="spinner"></div></div>
+  </main>
+
+  <!-- ============ FEUILLES (sheets) ============ -->
+  <div class="scrim" id="scrim"></div>
+
+  <section class="sheet glass" id="sheet-settings" aria-label="Apparence">
+    <div class="grabber"></div>
+    <h3>Apparence</h3>
+
+    <div class="setting">
+      <div class="themes" id="themes">
+        <button data-theme="light"><span class="sw light"></span>Clair</button>
+        <button data-theme="sepia"><span class="sw sepia"></span>Sépia</button>
+        <button data-theme="dark"><span class="sw dark"></span>Nuit</button>
+        <button data-theme="oled"><span class="sw oled"></span>Noir</button>
+      </div>
+    </div>
+
+    <div class="setting row">
+      <button class="glass-btn pill small" id="font-dec" aria-label="Réduire le texte">A</button>
+      <input type="range" id="font-size" min="14" max="30" step="1">
+      <button class="glass-btn pill big" id="font-inc" aria-label="Agrandir le texte">A</button>
+    </div>
+
+    <div class="setting">
+      <label class="lbl">Police</label>
+      <div class="segmented" id="font-family">
+        <button data-v="serif" style="font-family:'New York','Iowan Old Style',Georgia,serif">New York</button>
+        <button data-v="georgia" style="font-family:Georgia,serif">Georgia</button>
+        <button data-v="sans" style="font-family:-apple-system,system-ui,sans-serif">San Francisco</button>
+        <button data-v="rounded" style="font-family:ui-rounded,'SF Pro Rounded',system-ui,sans-serif">Arrondie</button>
+      </div>
+    </div>
+
+    <div class="setting">
+      <label class="lbl">Interligne <output id="lh-out"></output></label>
+      <input type="range" id="line-height" min="1.2" max="2.2" step="0.05">
+    </div>
+
+    <div class="setting">
+      <label class="lbl">Marges <output id="mg-out"></output></label>
+      <input type="range" id="margins" min="8" max="48" step="2">
+    </div>
+
+    <div class="setting">
+      <label class="lbl">Transparence du verre <output id="gl-out"></output></label>
+      <input type="range" id="glass" min="0" max="100" step="5">
+    </div>
+
+    <div class="setting">
+      <label class="lbl">Défilement</label>
+      <div class="segmented" id="flow">
+        <button data-v="paged">Pages</button>
+        <button data-v="scroll">Continu</button>
+      </div>
+    </div>
+
+    <div class="setting">
+      <label class="lbl">Arrière-plan</label>
+      <div class="segmented" id="ambient-mode">
+        <button data-v="cover">Couverture</button>
+        <button data-v="aurora">Aurore</button>
+        <button data-v="plain">Uni</button>
+      </div>
+    </div>
+
+    <div class="setting toggles">
+      <label class="toggle"><span>Justifier le texte</span><input type="checkbox" id="justify"><i></i></label>
+      <label class="toggle"><span>Césure automatique</span><input type="checkbox" id="hyphens"><i></i></label>
+      <label class="toggle"><span>Garder le style de l'éditeur</span><input type="checkbox" id="publisher"><i></i></label>
+    </div>
+  </section>
+
+  <section class="sheet glass" id="sheet-toc" aria-label="Table des matières">
+    <div class="grabber"></div>
+    <h3>Sommaire</h3>
+    <nav id="toc-list" class="toc-list"></nav>
+  </section>
+
+  <section class="sheet glass" id="sheet-book" aria-label="Options du livre">
+    <div class="grabber"></div>
+    <h3 id="sb-title"></h3>
+    <p class="sb-author" id="sb-author"></p>
+    <div class="sb-actions">
+      <button class="glass-btn pill" id="sb-open">Lire</button>
+      <button class="glass-btn pill" id="sb-reset">Recommencer du début</button>
+      <button class="glass-btn pill danger" id="sb-delete">Supprimer de l'appareil</button>
+    </div>
+  </section>
+
+  <div class="toast glass" id="toast"></div>
+
+  <script src="vendor/jszip.min.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/epub.js"></script>
+  <script src="js/reader.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
